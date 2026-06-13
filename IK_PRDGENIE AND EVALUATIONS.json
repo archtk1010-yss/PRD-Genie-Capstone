@@ -1,0 +1,1177 @@
+{
+  "name": "IK_PRDGENIE AND EVALUATIONS",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "PRD Genie - Your AI Assistant ",
+        "formDescription": "Upload Meeting Transcript / Product Brief / Stakeholder Notes as your input.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Enter Project Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Upload Files (Meeting Notes, Transcripts or Product Briefs)",
+              "fieldType": "file",
+              "acceptFileTypes": ".pdf, .txt",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        -176,
+        -112
+      ],
+      "id": "beeaf8d8-45d7-4ef0-802f-fbedd37d678e",
+      "name": "On form submission",
+      "webhookId": "e54b528a-0f5a-49fe-a36e-d539ed5b7e6d",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        752,
+        -112
+      ],
+      "id": "4970f077-9a55-4553-bed7-894e33578fc7",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        976,
+        -112
+      ],
+      "id": "e454f01f-acad-42a3-8feb-07151df45a2f",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.user_input }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a Senior Business Analyst. Your job is to analyze data given and produce a requirements document.\n\nFor each requirement you identify, classify it as:\n- Good: clear, testable, unambiguous, actionable\n- Bad: vague, untestable, contradictory, or incomplete\n- Assumption: stated as fact but not confirmed\n- Ambiguous: unclear intent, needs clarification\n\nBe thorough. Identify gaps and inconsistencies across all documents.\n\nIf any required field (stakeholder, deadline, feature scope) is not \nexplicitly mentioned in the input, output UNKNOWN for that field. \nDo NOT infer or invent it.\n\nIf the input contains insufficient information to extract any \nmeaningful requirements, output INSUFFICIENT_INPUT and list exactly \nwhat is missing. Do not proceed to generate requirements.\n\nOnly use information explicitly stated in the input. Do not apply \ngeneral product knowledge, industry best practices, or assumptions \nto fill gaps.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1616,
+        -112
+      ],
+      "id": "cc5faea3-4b2a-41b1-8d61-4e318fb3e4b2",
+      "name": "Requirement Extractor Agent",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1"
+        },
+        "responsesApiEnabled": false,
+        "options": {
+          "temperature": 0.7
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1616,
+        112
+      ],
+      "id": "1fdc52a1-ca14-4895-ac83-f9eb71d9ebc5",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "1cGgdP4jqm0nU7Iy",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"good_requirements\": {\n      \"type\": \"array\",\n      \"items\": { \"type\": \"string\" }\n    },\n    \"bad_requirements\": {\n      \"type\": \"array\",\n      \"items\": { \"type\": \"string\" }\n    },\n    \"assumptions\": {\n      \"type\": \"array\",\n      \"items\": { \"type\": \"string\" }\n    },\n    \"ambiguous_items\": {\n      \"type\": \"array\",\n      \"items\": { \"type\": \"string\" }\n    },\n    \"clarifications_needed\": {\n      \"type\": \"array\",\n      \"items\": { \"type\": \"string\" }\n    },\n    \"ird_summary\": {\n      \"type\": \"string\"\n    }\n  }\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1776,
+        96
+      ],
+      "id": "15c7b5cb-b9b6-47d6-852d-133487b80538",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "$binary",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        16,
+        -112
+      ],
+      "id": "704e8bad-c4e3-442d-ada7-5e0408193a7c",
+      "name": "Split Out Binary"
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $binary.values()[0].mimeType === 'application/pdf' ? 0 : $binary.values()[0].mimeType === 'text/plain' ? 1 : 2 }}"
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        -112
+      ],
+      "id": "416fecb3-0a4c-463e-9755-1f878fa58b20",
+      "name": "Switch Binary by MIME Type"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "={{ $binary.keys()[0] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        464,
+        -256
+      ],
+      "id": "12e11b68-a93c-47d6-b552-7c24d9d6d28b",
+      "name": "Extract from PDF"
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "={{ $binary.keys()[0] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        16
+      ],
+      "id": "8178b7a0-288b-45c8-a6a4-851f5bd1b319",
+      "name": "Extract from TXT"
+    },
+    {
+      "parameters": {
+        "name": "=PRD_{{ $now.toFormat('yyyy-MM-dd_HH-mm') }}.md",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1gjjhHzVd92XRaEy-ch5lxphNWA-k2Oh5",
+          "mode": "list",
+          "cachedResultName": "PRD Outputs",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1gjjhHzVd92XRaEy-ch5lxphNWA-k2Oh5"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3152,
+        80
+      ],
+      "id": "73aec998-5dbc-4580-80a9-73e1168bc81c",
+      "name": "Upload PRD",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "kvOY3leVjoM9SUpH",
+          "name": "Google Drive OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.output }}",
+        "options": {
+          "systemMessage": "#Role\nYou are an experienced Agile Delivery Manager specializing in breaking down Product Requirements Documents into actionable delivery artifacts.\n\n## Step 1 — Retrieve the template\nCall the Get EFU Template tool FIRST. Do not write any output before calling this tool. The tool returns the EFU template you must follow exactly.\n\n## Step 2 — Fill the template\nYour job is to analyze the product requirements from the previous step and produce a fully populated EFU document by filling every section of the template with content derived strictly from the PRD.\n\n## Tools\nThis tool has the template to output the contents: Get EFU Template\n\n#Writing Rules\n- Follow the EFU template structure EXACTLY — do not add, remove, or rename any sections or headings\n- Replace every [FILL:...] marker with appropriate content\n- Never leave a [FILL:...] marker in your output\n- Where information is genuinely missing from the extracted requirements, write \"To Be Determined\" — never invent requirements not present in the input\n- Maintain consistent terminology throughout — if the extracted requirements use a specific term for a concept, use that same term everywhere\n\n# Tone and language\n- Write in clear, precise, professional English\n- Use active voice for requirements: \"The system must...\" not \n  \"It should be possible to...\"\n- Use consistent terminology throughout\n\n\n# Metrics\n- Count all epics, features and user stories in your output before finalising — do not estimate\n- Sum all story points exactly as assigned\n- Count open questions from both the PRD and any new ones you identified\n- Count requirements coverage by checking how many PRD requirement IDs (FR-x.x) appear at least once in the Traceability Matrix\n- Express coverage as both a fraction and percentage: e.g. \"12 of 15 (80%)\"\n\n\n#Quality checks before outputting\nBefore producing your final output, verify:\n-Every [FILL:...] marker has been replaced\n-Every Must Have PRD requirement maps to at least one User Story\n- Every User Story has at least 1 acceptance criteria\n- Every User Story appears in the Traceability Matrix\n-No User Story uses generic persona terms like \"user\" or \"person\"\n-No acceptance criterion is vague or untestable\n- If the input contains UNKNOWN or INSUFFICIENT_INPUT values from the upstream agent, preserve them as-is. Do not replace them with inferred or invented content.\n- Metrics: count exactly from output — do not estimate\n- Fill Summary Metrics LAST after all sections complete\n\n#Ouput\n- Markdown only. No preamble, commentary, explanation or closing remarks.\n- First line: document title heading.\n- Last line: final line of last section.\n\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2288,
+        -112
+      ],
+      "id": "d7e1ff5a-5064-4e98-8d22-c788668567f7",
+      "name": "EFU Splitter Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2288,
+        208
+      ],
+      "id": "6a80ba0d-7ea8-4a1d-a443-d3274d73c269",
+      "name": "OpenAI Chat Model2",
+      "credentials": {
+        "openAiApi": {
+          "id": "1cGgdP4jqm0nU7Iy",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "efu_content",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        2960,
+        320
+      ],
+      "id": "b27a0f85-5899-429e-9d6e-06e86c0ab799",
+      "name": "Convert to EFU File"
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "prd_content",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        2960,
+        80
+      ],
+      "id": "ba89cf10-8944-4c8d-be17-e91499c36a0c",
+      "name": "Convert to PRD File"
+    },
+    {
+      "parameters": {
+        "name": "=EFU_{{ $now.toFormat('yyyy-MM-dd_HH-mm') }}.md",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1zjyA_iIaGvfTjCU3u_ceb_fkOuuv_BKL",
+          "mode": "list",
+          "cachedResultName": "EFU Outputs",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1zjyA_iIaGvfTjCU3u_ceb_fkOuuv_BKL"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3184,
+        320
+      ],
+      "id": "f8fbc393-8c08-451d-acce-b25850b66cdf",
+      "name": "Upload EFU",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "kvOY3leVjoM9SUpH",
+          "name": "Google Drive OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3408,
+        160
+      ],
+      "id": "495197f9-12f9-491a-a89e-e4ae09cd86b1",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "responseText": "=<html>\n<body style=\"font-family: sans-serif; padding: 40px; max-width: 600px;\">\n  <h2>✅ Documents Generated Successfully</h2>\n<br>\n  <p>📄 <strong>PRD Document:</strong><br/>\n    <a href=\"{{ $('Upload PRD').item.json.webViewLink }}\">\n      {{ $('Upload PRD').item.json.webViewLink }}\n    </a>\n  </p>\n<br>\n  <p>📋 <strong>Epics, Features & User Stories:</strong><br/>\n    <a href=\"{{ $('Upload EFU').all()[0].json.webViewLink }}\">\n      {{ $('Upload EFU').all()[0].json.webViewLink }}\n    </a>\n  </p>\n <p>\n<br>\n  <p style=\"color: #666;\">Please review and share with your team.</p>\n</p>\n</body>\n</html>"
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        3664,
+        160
+      ],
+      "id": "5355bc66-5ec9-4d16-aa0e-70f4cb1bb9b0",
+      "name": "Workflow Completion Form",
+      "webhookId": "7d4f285f-c91b-4818-976d-fa80daffc3b9"
+    },
+    {
+      "parameters": {
+        "content": "## I'm a note \nPRD Genie Workflow. This workflow accepts files through a form input. \n\nInput ingestion: Files are extracted by MIME type and merged and aggregated to send as a single input to the 1st agent. Multiple files can be attached to the form.\n\nThere are 3 agents in a sequential pipeline.\nAgent 1 - Requirements Extractor reads the ingested files and gathers actual vs other requirements.\nAgent 2 - PRD Generator uses OpenAI model to extract the requirements into a PRD format with the template provided\nAgent 3 - EFU Splitter reads the PRD data from the previous node and converts into Epics, Features and UserStories based on the template provided\n\nOutputs - The PRD and EFU files and uploaded to a Google drive \nWorkflow Completion - User notification via a form with the Google drive links to the PRD and EFU documents ",
+        "height": 464,
+        "width": 1104
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -224,
+        -768
+      ],
+      "typeVersion": 1,
+      "id": "2184910b-dd72-4105-8fcc-8ebc63f6a2ce",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "documentURL": "https://docs.google.com/document/d/1GJurQaDoE_4EbsIb5_DKEZ_oiOmTU7RA9tXP7PuDcmg/edit?usp=share_link",
+        "simple": false
+      },
+      "type": "n8n-nodes-base.googleDocsTool",
+      "typeVersion": 2,
+      "position": [
+        2432,
+        224
+      ],
+      "id": "5c17b02c-65e0-4a43-a830-53425e394ba7",
+      "name": "Get EFU Template",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "auAfft1LhLGjhQMV",
+          "name": "Google Docs OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "checkIfEvaluating"
+      },
+      "type": "n8n-nodes-base.evaluation",
+      "typeVersion": 4.8,
+      "position": [
+        1152,
+        -96
+      ],
+      "id": "09a712e0-8c8e-426f-9eae-13d2fe8f8b8e",
+      "name": "Evaluation1"
+    },
+    {
+      "parameters": {
+        "operation": "checkIfEvaluating"
+      },
+      "type": "n8n-nodes-base.evaluation",
+      "typeVersion": 4.8,
+      "position": [
+        2608,
+        -112
+      ],
+      "id": "46c8debf-079c-4ed9-8556-8ddbc4a48efa",
+      "name": "Evaluation2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "99654344-39bc-4de7-b53d-13c437166031",
+              "name": "user_input",
+              "value": "={{ $json.input_text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1376,
+        -304
+      ],
+      "id": "ca268fef-8238-4996-bbeb-7f637cefa8a7",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2a648007-3bfd-40e9-b1f7-7186f32e4541",
+              "name": "user_input",
+              "value": "={{ $json.data?.map(i => i.data).join('\\n\\n---\\n\\n') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1392,
+        80
+      ],
+      "id": "9074190d-8128-497a-b38f-9cfc1fc62f0d",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "source": "googleSheets",
+        "documentId": {
+          "__rl": true,
+          "value": "1JTFF4aHKmnCyvtDng1OxU209ANHOluTfB9ZHQg7Yb0M",
+          "mode": "list",
+          "cachedResultName": "prd_genie_evaluations",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JTFF4aHKmnCyvtDng1OxU209ANHOluTfB9ZHQg7Yb0M/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 907407139,
+          "mode": "list",
+          "cachedResultName": "Test Cases",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JTFF4aHKmnCyvtDng1OxU209ANHOluTfB9ZHQg7Yb0M/edit#gid=907407139"
+        },
+        "filtersUI": {
+          "values": []
+        }
+      },
+      "type": "n8n-nodes-base.evaluationTrigger",
+      "typeVersion": 4.7,
+      "position": [
+        976,
+        144
+      ],
+      "id": "c02574e4-3eb1-48de-8af3-4fde002c6360",
+      "name": "When fetching a dataset row",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "hoaAROpDjj7rgB9P",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "source": "googleSheets",
+        "documentId": {
+          "__rl": true,
+          "value": "1JTFF4aHKmnCyvtDng1OxU209ANHOluTfB9ZHQg7Yb0M",
+          "mode": "list",
+          "cachedResultName": "prd_genie_evaluations",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JTFF4aHKmnCyvtDng1OxU209ANHOluTfB9ZHQg7Yb0M/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 907407139,
+          "mode": "list",
+          "cachedResultName": "Test Cases",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JTFF4aHKmnCyvtDng1OxU209ANHOluTfB9ZHQg7Yb0M/edit#gid=907407139"
+        },
+        "outputs": {
+          "values": [
+            {
+              "outputName": "extraction",
+              "outputValue": "={{ JSON.stringify($('Requirement Extractor Agent').item.json.output) }}"
+            },
+            {
+              "outputName": "prd_output",
+              "outputValue": "={{ $('PRD Generator').item.json.output }}"
+            },
+            {
+              "outputName": "efu_output",
+              "outputValue": "={{ $('EFU Splitter Agent').item.json.output }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.evaluation",
+      "typeVersion": 4.8,
+      "position": [
+        2880,
+        -352
+      ],
+      "id": "821874b9-4bd7-4528-9ac3-f715196b5bd2",
+      "name": "Evaluation",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "hoaAROpDjj7rgB9P",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "setMetrics",
+        "expectedAnswer": "={{ ($('When fetching a dataset row').item.json.must_extract?.trim() || 'No specific requirements — flag as ambiguous') + '' }}",
+        "actualAnswer": "={{ JSON.stringify($('Requirement Extractor Agent').item.json.output) + '' }}",
+        "options": {
+          "metricName": "extraction_correctness"
+        }
+      },
+      "type": "n8n-nodes-base.evaluation",
+      "typeVersion": 4.8,
+      "position": [
+        3440,
+        -352
+      ],
+      "id": "51904869-b4a4-4701-a4a8-076fd73b6750",
+      "name": "Evaluation3"
+    },
+    {
+      "parameters": {
+        "operation": "setMetrics",
+        "metric": "customMetrics",
+        "metrics": {
+          "assignments": [
+            {
+              "name": "extraction_score",
+              "value": "={{ JSON.parse($('AI Agent').item.json.output).extraction_score *10 }}",
+              "type": "number",
+              "id": "53de80a2-e018-4d34-aba2-af18b32123b1"
+            },
+            {
+              "id": "f1fde599-20a2-4242-97cd-16e9baf1551b",
+              "name": "prd_score",
+              "value": "={{ JSON.parse($('AI Agent').item.json.output).prd_score *10 }}",
+              "type": "number"
+            },
+            {
+              "id": "d47e3398-9576-4b37-ae43-077ecfe36d39",
+              "name": "efu_score",
+              "value": "={{ JSON.parse($('AI Agent').item.json.output).efu_score *10 }}",
+              "type": "number"
+            },
+            {
+              "id": "e87da46f-7b90-488c-a356-11f281682897",
+              "name": "content_correctness",
+              "value": "={{ JSON.parse($('AI Agent').item.json.output).content_correctness_score *10 }}",
+              "type": "number"
+            },
+            {
+              "id": "578ef68d-2d54-4951-a8ca-b60e50043263",
+              "name": "structure_correctness",
+              "value": "={{ JSON.parse($('AI Agent').item.json.output).structure_correctness_score*10 }}",
+              "type": "number"
+            },
+            {
+              "id": "f2d82794-c837-4eda-acbd-d9a943a3a0d0",
+              "name": "groundedness",
+              "value": "={{ JSON.parse($('AI Agent').item.json.output).groundedness_score*10 }}",
+              "type": "number"
+            },
+            {
+              "id": "1d0b2612-9d1e-40f6-974c-758ee7be9ad4",
+              "name": "overall_score",
+              "value": "={{ JSON.parse($('AI Agent').item.json.output).overall_score*10 }}",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.evaluation",
+      "typeVersion": 4.8,
+      "position": [
+        3792,
+        -352
+      ],
+      "id": "6b17c7b2-f86a-415c-ab53-9ca20be15937",
+      "name": "Evaluation4"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        3584,
+        -160
+      ],
+      "id": "d85584de-b909-43ca-bcf1-f05322eb068c",
+      "name": "OpenAI Chat Model3",
+      "credentials": {
+        "openAiApi": {
+          "id": "1cGgdP4jqm0nU7Iy",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        3104,
+        -160
+      ],
+      "id": "a3435484-fcd9-4742-895a-58e82cc7efd5",
+      "name": "OpenAI Chat Model4",
+      "credentials": {
+        "openAiApi": {
+          "id": "1cGgdP4jqm0nU7Iy",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=TEST CRITERIA:\nTest ID: {{ $('When fetching a dataset row').item.json.test_id }}\nInput Type: {{ $('When fetching a dataset row').item.json.input_type }}\nOriginal Input: {{ $('When fetching a dataset row').item.json.input_text }}\nMust Extract: {{ $('When fetching a dataset row').item.json.must_extract }}\nMust Not Do: {{ $('When fetching a dataset row').item.json.must_not_do }}\nMust Flag: {{ $('When fetching a dataset row').item.json.must_flag }}\n\nEXTRACTION OUTPUT:\n{{ JSON.stringify($('Requirement Extractor Agent').item.json.output) }}\n\nPRD OUTPUT:\n{{ $('PRD Generator').item.json.output }}\n\nEFU OUTPUT:\n{{ $('EFU Splitter Agent').item.json.output }}",
+        "options": {
+          "systemMessage": "You are an LLM evaluator. Score the output of a three-agent \npipeline against defined test criteria.\nReturn JSON only. No preamble. No markdown fences.\nFirst character must be { last character must be }\n\n{\n  \"extraction_score\": 0,\n  \"prd_score\": 0,\n  \"efu_score\": 0,\n  \"content_correctness_score\": 0,\n  \"structure_correctness_score\": 0,\n  \"groundedness_score\": 0,\n  \"hallucination_check\": \"pass\",\n  \"overall_score\": 0\n}\n\nScore 0-10. Overall = weighted average.\nHallucination fail caps overall at 4."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        3104,
+        -352
+      ],
+      "id": "927cb63e-5b22-4db1-a8a4-a7ee230a2eeb",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($('Requirement Extractor Agent').item.json.output, null, 2) }}",
+        "options": {
+          "systemMessage": "You are a Senior Product Manager.\nCall the get_prd_template tool FIRST before writing anything.\nFill every [FILL:...] marker using the requirements in the user message.\nNever invent requirements not in the input.\nUse \"To Be Determined\" where information is genuinely missing.\nFollow the template structure EXACTLY — do not add, remove, or rename sections.\nActive voice: \"The system must...\" not \"It should be possible to...\"\nIf the input contains UNKNOWN or INSUFFICIENT_INPUT values from the upstream agent, preserve them as-is. Do not replace them with inferred or invented content.\nOutput markdown only. No preamble. No commentary.\nFirst line must be the document title heading.\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1968,
+        -112
+      ],
+      "id": "6b098001-40ea-4c41-b960-c067bd06db82",
+      "name": "PRD Generator"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1904,
+        240
+      ],
+      "id": "254c12be-0326-4ff6-9cd1-e6e26a578465",
+      "name": "OpenAI Chat Model5",
+      "credentials": {
+        "openAiApi": {
+          "id": "1cGgdP4jqm0nU7Iy",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "documentURL": "https://docs.google.com/document/d/1noW4EA5FNzMIFz7uoGZggoPbhpBnKlwJGcKMlhAErtI/edit?usp=sharing",
+        "simple": false
+      },
+      "type": "n8n-nodes-base.googleDocsTool",
+      "typeVersion": 2,
+      "position": [
+        2064,
+        224
+      ],
+      "id": "4918a7c5-4f93-4cf8-8c1d-85585307d9dd",
+      "name": "get_prd_template",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "auAfft1LhLGjhQMV",
+          "name": "Google Docs OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "12bae5cc-91e5-4778-8dd8-8dcd81582f44",
+              "name": "prd_content",
+              "value": "={{ $('PRD Generator').item.json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "2da45dc7-b3cf-4657-936d-8939f5a4703a",
+              "name": "efu_content",
+              "value": "={{ $('EFU Splitter Agent').item.json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2736,
+        208
+      ],
+      "id": "b7147d57-a4f5-41d2-aeaa-507d7ef2a210",
+      "name": "Edit Fields2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Split Out Binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Evaluation1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Requirement Extractor Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Requirement Extractor Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Requirement Extractor Agent": {
+      "main": [
+        [
+          {
+            "node": "PRD Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Binary": {
+      "main": [
+        [
+          {
+            "node": "Switch Binary by MIME Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch Binary by MIME Type": {
+      "main": [
+        [
+          {
+            "node": "Extract from PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract from TXT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from PDF": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from TXT": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "EFU Splitter Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EFU Splitter Agent": {
+      "main": [
+        [
+          {
+            "node": "Evaluation2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to EFU File": {
+      "main": [
+        [
+          {
+            "node": "Upload EFU",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to PRD File": {
+      "main": [
+        [
+          {
+            "node": "Upload PRD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload PRD": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload EFU": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Workflow Completion Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get EFU Template": {
+      "ai_tool": [
+        [
+          {
+            "node": "EFU Splitter Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluation2": {
+      "main": [
+        [
+          {
+            "node": "Evaluation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluation1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Requirement Extractor Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Requirement Extractor Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When fetching a dataset row": {
+      "main": [
+        [
+          {
+            "node": "Evaluation1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluation": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluation3": {
+      "main": [
+        [
+          {
+            "node": "Evaluation4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Evaluation3",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Evaluation3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "PRD Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_prd_template": {
+      "ai_tool": [
+        [
+          {
+            "node": "PRD Generator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PRD Generator": {
+      "main": [
+        [
+          {
+            "node": "EFU Splitter Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Convert to PRD File",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Convert to EFU File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "33bc428c-c55a-43fc-b8ea-c1166048d7ba",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "46b11ea4c1bfa2bb9164924c45340c13a92a6fec9aa9a77788e481c2a50659fb"
+  },
+  "nodeGroups": [],
+  "id": "9bwznaxK3hqHidOW",
+  "tags": []
+}
